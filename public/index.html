@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — SecureApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #5e6ad2;
+      --accent-glow: rgba(94,106,210,0.25);
+      --success: #3ecf8e;
+      --error: #f87171;
+      --text: #e2e2f0;
+      --muted: #6b7280;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background-image: radial-gradient(ellipse at 20% 50%, rgba(94,106,210,0.08) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 20%, rgba(62,207,142,0.05) 0%, transparent 50%);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+
+    .logo {
+      font-family: var(--font-head);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.3rem;
+    }
+    .logo span { color: var(--accent); }
+
+    .subtitle {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    .field { margin-bottom: 1.2rem; }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    button {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-head);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 0.5rem;
+    }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .msg {
+      font-size: 0.8rem;
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      margin-top: 1rem;
+      display: none;
+    }
+    .msg.error { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--error); }
+    .msg.success { background: rgba(62,207,142,0.1); border: 1px solid rgba(62,207,142,0.3); color: var(--success); }
+    .msg.show { display: block; }
+
+    .link {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .link a { color: var(--accent); text-decoration: none; }
+    .link a:hover { text-decoration: underline; }
+
+    /* 2FA section */
+    #twofa-section { display: none; }
+    #twofa-section.show { display: block; }
+    #login-section.hide { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">Secure<span>App</span></div>
+    <p class="subtitle">// sign in to continue</p>
+
+    <!-- Login form -->
+    <div id="login-section">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button id="login-btn">Sign In</button>
+      <div class="msg" id="login-msg"></div>
+    </div>
+
+    <!-- 2FA form -->
+    <div id="twofa-section">
+      <p style="font-size:0.82rem; color: var(--muted); margin-bottom: 1.2rem;">
+        Enter the 6-digit code from your authenticator app.
+      </p>
+      <div class="field">
+        <label>Authenticator Code</label>
+        <input type="text" id="totp-token" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
+      </div>
+      <button id="verify-btn">Verify Code</button>
+      <div class="msg" id="totp-msg"></div>
+    </div>
+
+    <div class="link">Don't have an account? <a href="/register.html">Register</a></div>
+  </div>
+
+  <script>
+    function showMsg(id, text, type) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = `msg ${type} show`;
+    }
+
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('login-btn');
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) return showMsg('login-msg', 'Fill in all fields.', 'error');
+
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMsg('login-msg', data.error || 'Login failed.', 'error');
+        } else if (data.requires2FA) {
+          document.getElementById('login-section').classList.add('hide');
+          document.getElementById('twofa-section').classList.add('show');
+        } else {
+          showMsg('login-msg', 'Success! Redirecting...', 'success');
+          setTimeout(() => window.location.href = '/dashboard.html', 800);
+        }
+      } catch (e) {
+        showMsg('login-msg', 'Network error. Try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+
+    document.getElementById('verify-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('verify-btn');
+      const token = document.getElementById('totp-token').value.trim();
+
+      if (!token) return showMsg('totp-msg', 'Enter the 6-digit code.', 'error');
+
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/verify-2fa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMsg('totp-msg', data.error || 'Invalid code.', 'error');
+        } else {
+          showMsg('totp-msg', 'Verified! Redirecting...', 'success');
+          setTimeout(() => window.location.href = '/dashboard.html', 800);
+        }
+      } catch (e) {
+        showMsg('totp-msg', 'Network error.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Allow Enter key
+    document.getElementById('password').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('login-btn').click();
+    });
+    document.getElementById('totp-token').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('verify-btn').click();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — SecureApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #5e6ad2;
+      --accent-glow: rgba(94,106,210,0.25);
+      --success: #3ecf8e;
+      --error: #f87171;
+      --text: #e2e2f0;
+      --muted: #6b7280;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background-image: radial-gradient(ellipse at 80% 50%, rgba(94,106,210,0.08) 0%, transparent 60%),
+                        radial-gradient(ellipse at 20% 80%, rgba(62,207,142,0.05) 0%, transparent 50%);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+
+    .logo { font-family: var(--font-head); font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 0.3rem; }
+    .logo span { color: var(--accent); }
+    .subtitle { font-size: 0.75rem; color: var(--muted); margin-bottom: 2rem; }
+
+    .field { margin-bottom: 1.2rem; }
+
+    label { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.4rem; }
+
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+    .hint { font-size: 0.68rem; color: var(--muted); margin-top: 0.3rem; }
+
+    button {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-head);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 0.5rem;
+    }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .msg { font-size: 0.8rem; padding: 0.65rem 1rem; border-radius: 6px; margin-top: 1rem; display: none; }
+    .msg.error { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--error); }
+    .msg.success { background: rgba(62,207,142,0.1); border: 1px solid rgba(62,207,142,0.3); color: var(--success); }
+    .msg.show { display: block; }
+
+    .link { text-align: center; margin-top: 1.5rem; font-size: 0.78rem; color: var(--muted); }
+    .link a { color: var(--accent); text-decoration: none; }
+    .link a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">Secure<span>App</span></div>
+    <p class="subtitle">// create account</p>
+
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="your_name" autocomplete="username" maxlength="50" />
+      <p class="hint">Letters, numbers, underscores only. 3–50 chars.</p>
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="new-password" />
+      <p class="hint">Min 8 chars, 1 uppercase, 1 number.</p>
+    </div>
+
+    <button id="register-btn">Create Account</button>
+    <div class="msg" id="reg-msg"></div>
+
+    <div class="link">Already have an account? <a href="/">Sign In</a></div>
+  </div>
+
+  <script>
+    function showMsg(text, type) {
+      const el = document.getElementById('reg-msg');
+      el.textContent = text;
+      el.className = `msg ${type} show`;
+    }
+
+    document.getElementById('register-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('register-btn');
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!username || !email || !password) return showMsg('Fill in all fields.', 'error');
+
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          const msg = data.errors ? data.errors.map(e => e.msg).join(' | ') : data.error;
+          showMsg(msg, 'error');
+        } else {
+          showMsg('Account created! Redirecting to login...', 'success');
+          setTimeout(() => window.location.href = '/', 1200);
+        }
+      } catch (e) {
+        showMsg('Network error. Try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    });
+  </script>
+</body>
+</html>

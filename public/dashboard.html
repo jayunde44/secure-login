@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — SecureApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #5e6ad2;
+      --accent-glow: rgba(94,106,210,0.25);
+      --success: #3ecf8e;
+      --error: #f87171;
+      --warning: #f59e0b;
+      --text: #e2e2f0;
+      --muted: #6b7280;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      background-image: radial-gradient(ellipse at 50% 0%, rgba(94,106,210,0.08) 0%, transparent 60%);
+    }
+
+    .container { max-width: 640px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo { font-family: var(--font-head); font-size: 1.4rem; font-weight: 800; }
+    .logo span { color: var(--accent); }
+
+    .logout-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .logout-btn:hover { color: var(--error); border-color: var(--error); }
+
+    .welcome {
+      font-family: var(--font-head);
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .welcome span { color: var(--accent); }
+
+    .status-bar {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 2.5rem;
+    }
+    .status-bar .dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.8rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .card-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 1.2rem;
+      line-height: 1.6;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 100px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 1rem;
+    }
+    .badge.enabled { background: rgba(62,207,142,0.15); color: var(--success); border: 1px solid rgba(62,207,142,0.3); }
+    .badge.disabled { background: rgba(245,158,11,0.12); color: var(--warning); border: 1px solid rgba(245,158,11,0.3); }
+
+    .action-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.2rem;
+      font-family: var(--font-head);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .action-btn:hover { opacity: 0.85; }
+    .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* 2FA setup flow */
+    #setup-flow { display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+    #setup-flow.show { display: block; }
+
+    #qr-img { width: 160px; height: 160px; border-radius: 8px; margin: 1rem 0; display: block; }
+
+    .secret-code {
+      font-size: 0.75rem;
+      background: var(--bg);
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--success);
+      margin: 0.5rem 0 1.2rem;
+      word-break: break-all;
+    }
+
+    input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 160px;
+      margin-right: 0.8rem;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+    .msg { font-size: 0.8rem; padding: 0.6rem 0.9rem; border-radius: 6px; margin-top: 1rem; display: none; }
+    .msg.error { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--error); }
+    .msg.success { background: rgba(62,207,142,0.1); border: 1px solid rgba(62,207,142,0.3); color: var(--success); }
+    .msg.show { display: block; }
+
+    small { font-size: 0.7rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">Secure<span>App</span></div>
+      <button class="logout-btn" id="logout-btn">Logout</button>
+    </header>
+
+    <div class="welcome">Hello, <span id="username-display">...</span></div>
+    <div class="status-bar"><span class="dot"></span>Session active</div>
+
+    <!-- Session Info Card -->
+    <div class="card">
+      <div class="card-title">Session Info</div>
+      <div class="card-desc">
+        You are authenticated. Your session is stored server-side and secured with <code>httpOnly</code> cookies.
+        It expires after 2 hours of inactivity.
+      </div>
+      <small>User ID: <span id="user-id-display" style="color:var(--accent)">—</span></small>
+    </div>
+
+    <!-- 2FA Card -->
+    <div class="card" id="twofa-card">
+      <div class="card-title">Two-Factor Authentication</div>
+      <div id="twofa-badge" class="badge disabled">Not enabled</div>
+      <div class="card-desc">
+        Add an extra layer of security. After enabling, you'll need an authenticator app (Google Authenticator, Authy) every time you log in.
+      </div>
+      <button class="action-btn" id="setup-2fa-btn">Enable 2FA</button>
+
+      <!-- Setup flow -->
+      <div id="setup-flow">
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.8rem;">
+          1. Scan this QR code with your authenticator app.
+        </p>
+        <img id="qr-img" src="" alt="QR Code" />
+        <p style="font-size:0.72rem; color:var(--muted);">Or enter manually:</p>
+        <div class="secret-code" id="totp-secret">—</div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.8rem;">
+          2. Enter the 6-digit code to confirm.
+        </p>
+        <div>
+          <input type="text" id="confirm-token" placeholder="000000" maxlength="6" inputmode="numeric" />
+          <button class="action-btn" id="confirm-2fa-btn">Confirm</button>
+        </div>
+        <div class="msg" id="twofa-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Check session on load
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) return window.location.href = '/';
+        const data = await res.json();
+        document.getElementById('username-display').textContent = data.username;
+        document.getElementById('user-id-display').textContent = `#${data.userId}`;
+      } catch (e) {
+        window.location.href = '/';
+      }
+    })();
+
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+
+    // Setup 2FA
+    document.getElementById('setup-2fa-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('setup-2fa-btn');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+
+      try {
+        const res = await fetch('/api/auth/setup-2fa', { method: 'POST' });
+        const data = await res.json();
+
+        if (!res.ok) { alert(data.error); return; }
+
+        document.getElementById('qr-img').src = data.qrCode;
+        document.getElementById('totp-secret').textContent = data.secret;
+        document.getElementById('setup-flow').classList.add('show');
+        btn.textContent = 'Regenerate QR';
+        btn.disabled = false;
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = 'Enable 2FA';
+      }
+    });
+
+    // Confirm 2FA
+    document.getElementById('confirm-2fa-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('confirm-2fa-btn');
+      const token = document.getElementById('confirm-token').value.trim();
+      const msgEl = document.getElementById('twofa-msg');
+
+      if (!token) {
+        msgEl.textContent = 'Enter the 6-digit code.';
+        msgEl.className = 'msg error show';
+        return;
+      }
+
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/confirm-2fa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          msgEl.textContent = data.error || 'Failed.';
+          msgEl.className = 'msg error show';
+        } else {
+          msgEl.textContent = '2FA enabled! Your account is now protected.';
+          msgEl.className = 'msg success show';
+          document.getElementById('twofa-badge').textContent = 'Enabled';
+          document.getElementById('twofa-badge').className = 'badge enabled';
+          document.getElementById('setup-2fa-btn').style.display = 'none';
+        }
+      } catch (e) {
+        msgEl.textContent = 'Network error.';
+        msgEl.className = 'msg error show';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
